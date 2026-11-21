@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 from typing import Any
 
 from mcp.server.fastmcp import FastMCP
@@ -97,6 +98,15 @@ def list_saved_recipes(page: int = 1, per_page: int = 48) -> dict[str, Any]:
         return _error("parse_error", str(e))
 
 
+def _normalize_user_id(raw: str) -> str:
+    """Extract the numeric user id from an id, a regi_cookie value or an API URL."""
+    raw = (raw or "").strip()
+    for pattern in (r"regi_id=(\d+)", r"/users/(\d+)", r"^(\d+)$"):
+        if m := re.search(pattern, raw):
+            return m.group(1)
+    return raw
+
+
 @mcp.tool()
 def login(nyt_s_cookie: str, user_id: str = "") -> dict[str, Any]:
     """Store your NYT Cooking credentials so the server stays logged in.
@@ -105,8 +115,11 @@ def login(nyt_s_cookie: str, user_id: str = "") -> dict[str, Any]:
     logged-in browser and persisted server-side (like a session token):
       - nyt_s_cookie: value of the `NYT-S` cookie on cooking.nytimes.com
         (DevTools -> Application -> Cookies).
-      - user_id: the `regi_id` value inside the `regi_cookie` (needed only
-        for list_saved_recipes).
+      - user_id: your numeric NYT user id (needed only for
+        list_saved_recipes). Find it in DevTools -> Network on the Recipe Box
+        page (`/api/v2/users/<id>/...`), or in the `regi_cookie` on
+        www.nytimes.com (`regi_id=<id>`). A pasted cookie value or URL is
+        accepted; the id is extracted.
 
     The credentials are written to the server's credentials file and verified
     with a live request before returning.
@@ -114,7 +127,8 @@ def login(nyt_s_cookie: str, user_id: str = "") -> dict[str, Any]:
     if not nyt_s_cookie.strip():
         return _error("invalid_input", "nyt_s_cookie must not be empty.")
 
-    path = save_credentials(nyt_s_cookie.strip(), user_id.strip() or None)
+    user_id = _normalize_user_id(user_id)
+    path = save_credentials(nyt_s_cookie.strip(), user_id or None)
 
     # Verify the cookie with a lightweight live request.
     try:
@@ -133,7 +147,7 @@ def login(nyt_s_cookie: str, user_id: str = "") -> dict[str, Any]:
         "ok": True,
         "verified": verified,
         "credentials_file": str(path),
-        "user_id_stored": bool(user_id.strip()),
+        "user_id_stored": bool(user_id),
         "detail": detail,
     }
 

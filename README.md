@@ -65,7 +65,18 @@ persisted server-side (like a session token). Call the **`login`** tool with:
 
 1. **`nyt_s_cookie`** — value of the `NYT-S` cookie on `cooking.nytimes.com`
    (DevTools → Application → Cookies).
-2. **`user_id`** — the `regi_id` value inside the `regi_cookie`.
+2. **`user_id`** — your numeric NYT account id (`regi_id`). Two ways to find it:
+   - **Network tab (works everywhere):** open DevTools → Network, go to your
+     [Recipe Box](https://cooking.nytimes.com/recipe-box) and filter on
+     `users/`. The number in a request like `/api/v2/users/123456789/…` is your
+     user id.
+   - **Cookie:** the `regi_cookie` is set on the parent domain, so in DevTools →
+     Application → Cookies select **`https://www.nytimes.com`** (or
+     `.nytimes.com`), not `cooking.nytimes.com`. Its value looks like
+     `regi_id=123456789|…`; the digits are your user id.
+
+   You may paste the whole cookie value or the request URL; `login` extracts
+   the number.
 
 `login` verifies the cookie with a live request and writes it to the
 credentials file (`--credentials-file`, default
